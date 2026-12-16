@@ -5,6 +5,8 @@ import { RefreshCw, AlertCircle } from "lucide-react";
 import { OutletSetupState } from "./outlet-setup-state";
 import { SalesImportButton } from "./sales-import-dialog";
 import { SalesTables } from "./sales-tables";
+import { workspace, type Language } from "../lib/workspace-client";
+import { buttonClass, Field, inputClass, Notice, useAction } from "./workspace-ui";
 
 type Totals = { netSales: number; transactionCount: number; averageOrderValue: number; cogs: number | null; opex: number | null; grossProfit: number | null; netProfit: number | null; foodCost: number | null; margin: number | null; costComplete: boolean; opexComplete: boolean };
 export type LiveData = { from: string; to: string; currency: string; timezone: string; generatedAt: string; summary: Totals; organizationScore: number | null;
@@ -42,6 +44,57 @@ export function useDashboard(outletId: string, from = "", to = "") {
   return { data, error, loading, refresh };
 }
 
+function OutletInspection({ data, language, refresh }: {
+  data: LiveData | null;
+  language: Language;
+  refresh: () => void;
+}) {
+  const [selectedId, setSelectedId] = useState("");
+  const action = useAction(language);
+  const t = (id: string, en: string) => language === "id" ? id : en;
+  const selected = data?.outlets.find(outlet => outlet.id === selectedId) ?? data?.outlets[0];
+  if (!data || !selected) return null;
+
+  const inspect = () => action.run(async () => {
+    await workspace("inspections", "POST", { outletId: selected.id });
+    refresh();
+  });
+
+  return (
+    <section aria-label={t("Kesehatan outlet", "Outlet health")} className="rounded-lg border border-[#dce7e2] bg-white p-4">
+      <div className="flex flex-wrap items-end gap-4">
+        <div className="w-full min-w-0 sm:w-64">
+          {data.outlets.length > 1 ? (
+            <Field label={t("Outlet yang diperiksa", "Outlet to inspect")}>
+              <select
+                aria-label={t("Restoran terpilih", "Selected restaurant")}
+                className={inputClass}
+                value={selected.id}
+                disabled={action.busy}
+                onChange={event => {
+                  setSelectedId(event.target.value);
+                  action.setError("");
+                  action.setMessage("");
+                }}
+              >
+                {data.outlets.map(outlet => <option key={outlet.id} value={outlet.id}>{outlet.name}</option>)}
+              </select>
+            </Field>
+          ) : <p className="break-words font-semibold">{selected.name}</p>}
+        </div>
+        <button type="button" className={buttonClass} onClick={inspect} disabled={action.busy}>
+          <RefreshCw size={16} className={action.busy ? "animate-spin" : ""} />
+          {action.busy ? t("Memeriksa...", "Inspecting...") : t("Periksa outlet", "Inspect outlet")}
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-[#53716a]">
+        {t("Pemeriksaan menyimpan data 30 hari terakhir ke Laporan.", "Inspections save the last 30 days of data to Reports.")} · {selected.timezone}
+      </p>
+      <Notice error={action.error} message={action.message && t("Pemeriksaan tersimpan di Laporan.", "Inspection saved in Reports.")} />
+    </section>
+  );
+}
+
 export function LiveWorkspace({ outletId, view, userName, language, children, onNavigate }: { outletId: string; view: string; userName: string; language: "id" | "en"; children?: ReactNode; onNavigate?: (view: "integrations" | "outlets") => void }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -66,6 +119,7 @@ export function LiveWorkspace({ outletId, view, userName, language, children, on
     {error && <div role="alert" className="flex gap-2 border-l-4 border-red-500 bg-red-50 p-4 text-sm text-red-800"><AlertCircle size={18} />{error}</div>}
     {loading && <p role="status" className="py-8 text-sm">{t("Memuat data...", "Loading data...")}</p>}
     {data && !data.outlets.length && <OutletSetupState language={language} onNavigate={onNavigate} />}
+    {view === "health" && <OutletInspection key={outletId} data={data} language={language} refresh={refresh} />}
     {data && summary && data.outlets.length > 0 && <>
       <p className="text-xs text-[#53716a]">{data.from} – {data.to} · {outletId ? data.outlets[0]?.name : t("Semua outlet", "All outlets")} · {data.timezone}</p>
       {!data.metrics.length && <div className="border-l-4 border-[#15947d] bg-white p-5"><p className="font-semibold">{t("Belum ada transaksi pada periode ini", "No transactions in this period")}</p><p className="mt-1 text-sm text-[#53716a]">{t("Pilih periode lain atau kirim transaksi melalui CSV/API. Skor belum tersedia.", "Choose another period or import transactions through CSV/API. No score is available yet.")}</p></div>}

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LogoutButton } from "./logout-button";
 import { BrandLockup } from "./brand-lockup";
-import { LiveWorkspace, useDashboard } from "./live-workspace";
+import { LiveWorkspace } from "./live-workspace";
 import { SettingsWorkspace } from "./settings-workspace";
 import { OutletsWorkspace } from "./outlets-workspace";
 import { CatalogWorkspace } from "./catalog-workspace";
@@ -12,10 +12,8 @@ import { IntegrationsWorkspace } from "./integrations-workspace";
 import { ReportsWorkspace } from "./reports-workspace";
 import { AssistantPanel } from "./assistant-panel";
 import { AlertsMenu } from "./alerts-menu";
-import { RestaurantScene, type SceneOutlet } from "./restaurant-scene";
-import { workspace } from "../lib/workspace-client";
 import { SalesImportButton } from "./sales-import-dialog";
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import {
   AlertTriangle,
   Activity,
@@ -24,7 +22,6 @@ import {
   BarChart3,
   Bell,
   Boxes,
-  Bot,
   Check,
   ChevronDown,
   CircleHelp,
@@ -39,12 +36,10 @@ import {
   KeyRound,
   Menu,
   MessageCircle,
-  Map as MapIcon,
   PackageSearch,
   PanelLeftClose,
   Plus,
   Plug,
-  RefreshCw,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -62,7 +57,6 @@ const useLanguage = () => useContext(LanguageContext);
 type MenuKey =
   | "dashboard"
   | "outlets"
-  | "universe"
   | "health"
   | "menu"
   | "ingredients"
@@ -93,7 +87,6 @@ const navItems: {
 }[] = [
   { key: "dashboard", id: "Dasbor", en: "Dashboard", icon: LayoutDashboard },
   { key: "outlets", id: "Outlet", en: "Outlets", icon: Store },
-  { key: "universe", id: "AI Universe", en: "AI Universe", icon: Bot },
   { key: "health", id: "Pemeriksaan Kesehatan", en: "Health Check", icon: HeartPulse },
   { key: "menu", id: "Menu & Resep", en: "Menu & Recipes", icon: Utensils },
   {
@@ -203,70 +196,6 @@ const prescriptions = [
   },
 ];
 
-type UniverseAgent = {
-  id: string;
-  outletId: string;
-  outletName: string;
-  location: string;
-  status: "working" | "ready" | "attention";
-  task: string;
-  progress: number;
-  score: number;
-  diagnosis: string;
-  nextAction: string;
-};
-
-const mockUniverseAgents: UniverseAgent[] = [
-  {
-    id: "special-inspector-a",
-    outletId: "demo-outlet-a",
-    outletName: "Demo Outlet A",
-    location: "Zona Barat",
-    status: "working",
-    task: "Memeriksa biaya bahan dan resep aktif",
-    progress: 74,
-    score: 61,
-    diagnosis: "Harga salmon naik dan mulai menekan margin menu utama.",
-    nextAction: "Tinjau ulang harga Salmon Mentai Don dan pemasok seafood.",
-  },
-  {
-    id: "special-inspector-b",
-    outletId: "demo-outlet-b",
-    outletName: "Demo Outlet B",
-    location: "Zona Pusat",
-    status: "attention",
-    task: "Menunggu konfirmasi tindakan margin negatif",
-    progress: 38,
-    score: 48,
-    diagnosis: "Ada menu dengan margin negatif selama dua minggu.",
-    nextAction: "Konfirmasi jeda menu atau ubah porsi dan harga jual.",
-  },
-  {
-    id: "special-inspector-c",
-    outletId: "demo-outlet-c",
-    outletName: "Demo Outlet C",
-    location: "Zona Selatan",
-    status: "ready",
-    task: "Siaga untuk pemeriksaan berikutnya",
-    progress: 100,
-    score: 82,
-    diagnosis: "Operasional stabil dan biaya bahan berada dalam target.",
-    nextAction: "Pertahankan pola pembelian dan pantau tren penjualan.",
-  },
-  {
-    id: "special-inspector-city",
-    outletId: "demo-outlet-d",
-    outletName: "City",
-    location: "Zona Timur",
-    status: "working",
-    task: "Membandingkan penjualan dan stok harian",
-    progress: 56,
-    score: 70,
-    diagnosis: "Penjualan sehat, tetapi stok beberapa bahan bergerak lebih lambat.",
-    nextAction: "Sesuaikan pembelian dan dorong bundling menu dengan stok tinggi.",
-  },
-];
-
 export default function DashboardView({
   userName,
   timezone,
@@ -332,7 +261,7 @@ export default function DashboardView({
       <main className="min-h-screen bg-[#f3f6f4] text-[#15302a]">
         <div className="flex min-h-screen">
           <Sidebar active={active} onSelect={selectMenu} language={language} />
-          <div className={active === "universe" ? "flex h-dvh min-w-0 flex-1 flex-col" : "min-w-0 flex-1"}>
+          <div className="min-w-0 flex-1">
             <header className="sticky top-0 z-20 flex min-h-[76px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#dce7e2] bg-white/95 px-5 py-3 backdrop-blur md:px-8">
               <div className="flex items-center gap-3">
                 <button
@@ -395,11 +324,10 @@ export default function DashboardView({
                 language={language}
               />
             ) : null}
-            <div className={active === "universe" ? "min-h-0 w-full flex-1" : "max-w-[1500px] p-5 pb-28 md:p-8 md:pb-28"}>
+            <div className="max-w-[1500px] p-5 pb-28 md:p-8 md:pb-28">
               {["dashboard", "health", "sales", "analysis"].includes(active) && (
                 <LiveWorkspace outletId={outletId} view={active} userName={userName} language={language} onNavigate={selectMenu} />
               )}
-              {active === "universe" && <AIUniverseView outletId={outletId} />}
               {(active === "menu" || active === "ingredients") && <CatalogWorkspace language={language} outletId={outletId} view={active} />}
               {active === "integrations" && <IntegrationsWorkspace language={language} />}
               {active === "settings" && <SettingsWorkspace language={language} />}
@@ -410,13 +338,13 @@ export default function DashboardView({
         </div>
         <button
           onClick={() => setChatOpen(true)}
-          className={`fixed z-30 flex items-center gap-3 rounded-full bg-[#173d34] text-sm font-semibold text-white shadow-[0_10px_30px_rgba(23,61,52,0.28)] transition hover:-translate-y-0.5 ${active === "universe" ? "bottom-4 right-4 p-2 xl:bottom-6 xl:right-6 xl:px-4 xl:py-3" : active === "outlets" || active === "settings" ? "bottom-6 right-6 p-2 md:px-4 md:py-3" : "bottom-6 right-6 px-4 py-3"}`}
+          className={`fixed z-30 flex items-center gap-3 rounded-full bg-[#173d34] text-sm font-semibold text-white shadow-[0_10px_30px_rgba(23,61,52,0.28)] transition hover:-translate-y-0.5 ${active === "outlets" || active === "settings" ? "bottom-6 right-6 p-2 md:px-4 md:py-3" : "bottom-6 right-6 px-4 py-3"}`}
           aria-label="Buka Ask Ganita"
         >
           <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#48ddc0]">
             <Image src="/brand/ganita-ai-headshot-transparent.png" alt="" width={36} height={36} className="h-full w-full object-contain" />
           </span>
-          <span className={active === "universe" ? "hidden xl:inline" : active === "outlets" || active === "settings" ? "hidden md:inline" : ""}>{language === "id" ? "Tanya Ganita" : "Ask Ganita"}</span>
+          <span className={active === "outlets" || active === "settings" ? "hidden md:inline" : ""}>{language === "id" ? "Tanya Ganita" : "Ask Ganita"}</span>
         </button>
         {chatOpen ? <AssistantPanel key={outletId} language={language} outletId={outletId} onClose={() => setChatOpen(false)} /> : null}
       </main>
@@ -434,7 +362,7 @@ function Sidebar({
   language: Language;
 }) {
   return (
-    <aside className={`hidden w-[256px] shrink-0 flex-col bg-[#173d34] text-white md:flex ${active === "universe" ? "h-dvh overflow-y-auto" : ""}`}>
+    <aside className="hidden w-[256px] shrink-0 flex-col bg-[#173d34] text-white md:flex">
       <div className="flex h-[76px] shrink-0 items-center gap-3 border-b border-white/10 px-6">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#48ddc0] text-[#173d34]">
           <Zap size={21} />
@@ -1947,37 +1875,6 @@ function ChatPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-
-function AIUniverseView({ outletId }: { outletId: string }) {
-  const language = useLanguage();
-  const t = (id: string, en: string) => language === "id" ? id : en;
-  const [inspectionBusy, setInspectionBusy] = useState(false), [inspectionMessage, setInspectionMessage] = useState("");
-  const { data, loading, error, refresh } = useDashboard(outletId);
-  const [selectedId, setSelectedId] = useState("");
-  const agents = useMemo<SceneOutlet[]>(() => (data?.outlets ?? []).map(o => ({ id: o.id, outletName: o.name, score: o.score, status: o.score !== null && o.score < 78 ? "attention" : "ready" })), [data]);
-  const selected = data?.outlets.find(o => o.id === selectedId) ?? data?.outlets[0];
-  if (loading) return <p role="status">{t("Memuat outlet...", "Loading outlets...")}</p>;
-  if (error) return <p role="alert">{error}</p>;
-  if (!selected) return <p>{t("Belum ada outlet. Hubungkan POS/ERP di Integrasi atau tambahkan outlet melalui menu Outlet.", "No outlets yet. Connect a POS/ERP in Integrations or add an outlet in Outlets.")}</p>;
-  return <div className="flex h-full min-h-[480px] flex-col bg-[#c9dfdf] xl:flex-row">
-    <RestaurantScene agents={agents} selectedId={selected.id} onSelect={setSelectedId} language={language} />
-    <section aria-label={t("Kesehatan outlet", "Outlet health")} className="max-h-[240px] shrink-0 space-y-3 overflow-y-auto border-t border-[#dce7e2] bg-white p-4 pr-20 xl:max-h-none xl:w-[280px] xl:border-l xl:border-t-0 xl:pb-28 xl:pr-4">
-      <div className="hidden items-center gap-3 xl:flex"><Image src="/brand/ganita-ai-headshot-transparent.png" alt="Ganita" width={40} height={40} /><p className="font-semibold">{t("Kesehatan outlet", "Outlet health")}</p></div>
-      <label className="block text-xs font-semibold text-[#53716a]">{t("Outlet", "Outlet")}
-        <select aria-label={t("Restoran terpilih", "Selected restaurant")} className="mt-1 w-full rounded border border-[#dce7e2] bg-white p-2 text-sm text-[#173d34]" value={selected.id} onChange={e => setSelectedId(e.target.value)}>{data?.outlets.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
-      </label>
-      <div className="hidden space-y-2 xl:block">{data?.outlets.map(o => <button aria-pressed={selected.id === o.id} key={o.id} onClick={() => setSelectedId(o.id)} className={`flex w-full items-center justify-between gap-2 rounded-md border p-3 text-left text-sm ${selected.id === o.id ? "border-[#15947d] bg-[#eaf8f4]" : "border-[#e0e8e5]"}`}><span className="min-w-0 break-words">{o.name}</span><strong className={`shrink-0 ${o.score == null ? "text-[#687b83]" : o.score < 60 ? "text-[#ba534a]" : o.score < 78 ? "text-[#966a16]" : "text-[#168263]"}`}>{o.score ?? "—"}</strong></button>)}</div>
-      <div className="text-xs leading-5 text-[#53716a]"><p>{selected.score === null ? t("Skor belum tersedia. Lengkapi transaksi, HPP, dan biaya operasional.", "Score unavailable. Complete sales, COGS, and operating expenses.") : `${t("Skor kesehatan", "Health score")}: ${selected.score}/100`}</p><p className="hidden xl:block">{selected.timezone} · {data?.from} – {data?.to}</p></div>
-      <button disabled={inspectionBusy} onClick={async () => {
-        setInspectionBusy(true); setInspectionMessage("");
-        try { await workspace("inspections", "POST", { outletId: selected.id }); refresh(); setInspectionMessage(t("Pemeriksaan tersimpan di Laporan.", "Inspection saved in Reports.")); }
-        catch (e) { setInspectionMessage(e instanceof Error ? e.message : t("Pemeriksaan gagal.", "Inspection failed.")); }
-        finally { setInspectionBusy(false); }
-      }} className="flex items-center gap-2 rounded border px-3 py-2 text-sm disabled:opacity-50"><RefreshCw size={16} className={inspectionBusy ? "animate-spin" : ""} />{inspectionBusy ? t("Memeriksa...", "Inspecting...") : t("Periksa outlet", "Inspect outlet")}</button>
-      {inspectionMessage && <p role="status" className="text-sm">{inspectionMessage}</p>}
-    </section>
-  </div>;
-}
 
 function PageFrame({
   eyebrow,

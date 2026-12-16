@@ -25,24 +25,3 @@ window.fetch = async (input, init) => {
   } });
 };
 createRoot(document.getElementById("root")!).render(new URLSearchParams(location.search).get("view") === "onboarding" ? <OnboardingPage /> : <DashboardView userName="Pengujian UI" timezone="Asia/Jakarta" initialOutlets={outlets} />);
-
-// Read-only render probe for browser regression checks, isolated from the Next app.
-const probe = document.createElement("output");
-probe.hidden = true;
-probe.dataset.testid = "canvas-probe";
-document.body.append(probe);
-setInterval(() => requestAnimationFrame(() => {
-  const canvas = document.querySelector("canvas");
-  const gl = canvas?.getContext("webgl2");
-  if (!canvas || !gl) return;
-  const pixels = new Uint8Array(canvas.width * canvas.height * 4);
-  gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-  const colors = new Set<number>();
-  let hash = 0;
-  for (let i = 0; i < pixels.length; i += 256) {
-    const color = (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2];
-    colors.add(color);
-    hash = (Math.imul(hash, 31) + color) >>> 0;
-  }
-  probe.textContent = JSON.stringify({ width: canvas.width, height: canvas.height, colors: colors.size, hash });
-}), 1000);

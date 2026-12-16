@@ -5,6 +5,9 @@ working source. It retains the monorepo's dashboards, outlets and catalog,
 sales imports, stock workflows, health scoring, issue management, API services,
 worker and partner integration boundaries.
 
+In Health Check, select an outlet and choose **Inspect outlet** to save its
+latest 30-day snapshot to Reports.
+
 This edition keeps the existing application structure and database/provider
 integrations for further development. Some connectors, insight providers and
 screens are demonstrations or stubs; the full system has not been replaced by
@@ -13,8 +16,7 @@ local mocks.
 ## Stack
 
 Node.js 22+, pnpm 9.15.4, TypeScript, Next.js/React, Fastify, Prisma/PostgreSQL,
-Clerk authentication and a background worker. The optional 3D restaurant scene
-uses Three.js and adapted MIT-licensed assets.
+Clerk authentication and a background worker.
 
 ## Install and development setup
 
@@ -65,5 +67,6 @@ and `DEMO_ADMIN_PASSWORD` before seeding; none are stored in the repository.
 
 ## License
 
-MIT for the application source. Required third-party attribution is preserved in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `licenses/`.
+The application source is licensed under the [MIT License](LICENSE).
+Installed dependencies retain their own licenses. Their versions are recorded in
+`pnpm-lock.yaml`.

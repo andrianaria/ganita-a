@@ -288,46 +288,52 @@ test("brand spelling and tagline stay consistent in Indonesian and English navig
   }
 });
 
-test("universe canvas renders, moves, and supports zoom", async ({ page }, testInfo) => {
-  test.setTimeout(90000);
-  const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
-  await menu(page, "AI Universe");
-  await expect(page.getByTestId("restaurant-scene")).toHaveAttribute("data-state", "ready", { timeout: 30000 });
-  const canvas = page.getByLabel("Dunia restoran interaktif");
-  const probe = page.locator('[data-testid="canvas-probe"]');
-  await expect.poll(async () => { const text = await probe.textContent(); return text ? JSON.parse(text).colors : 0; }, { timeout: 60000 }).toBeGreaterThan(10);
-  const motion = Number(await canvas.getAttribute("data-motion"));
-  await expect.poll(async () => Number(await canvas.getAttribute("data-motion"))).toBeGreaterThan(motion);
-  await page.getByRole("button", { name: "Jeda animasi", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Lanjutkan animasi", exact: true })).toBeVisible();
-  const zoom = Number(await canvas.getAttribute("data-zoom"));
-  const before = JSON.parse((await probe.textContent())!).hash;
-  await page.getByRole("button", { name: "Perbesar peta", exact: true }).click();
-  await expect.poll(async () => Number(await canvas.getAttribute("data-zoom"))).toBeLessThan(zoom - 1);
-  await expect.poll(async () => JSON.parse((await probe.textContent())!).hash).not.toBe(before);
-  await page.getByRole("button", { name: "Perkecil peta", exact: true }).click();
-  await page.getByRole("button", { name: "Dapur", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Dapur", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("button", { name: "Stok", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Stok", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("combobox", { name: "Restoran terpilih" }).selectOption("test-b");
-  await expect(page.getByRole("combobox", { name: "Restoran terpilih" })).toHaveValue("test-b");
+test("health check saves an inspection for the selected outlet", async ({ page }, testInfo) => {
+  await menu(page, "Pemeriksaan Kesehatan");
+  const region = page.getByRole("region", { name: "Kesehatan outlet" });
+  const selected = region.getByRole("combobox", { name: "Restoran terpilih" });
+  await selected.selectOption("test-b");
   const inspection = page.waitForRequest(request => request.url().endsWith("/inspections") && request.method() === "POST");
-  await page.getByRole("button", { name: "Periksa outlet", exact: true }).click();
+  await region.getByRole("button", { name: "Periksa outlet" }).click();
   expect((await inspection).postDataJSON()).toEqual({ outletId: "test-b" });
-  await expect(page.getByRole("region", { name: "Kesehatan outlet" }).getByRole("status")).toHaveText("Pemeriksaan tersimpan di Laporan.");
-  await expect(page.getByTestId("restaurant-scene")).toHaveAttribute("data-state", "ready");
-  await page.getByRole("button", { name: "Lihat semua restoran", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Periksa outlet", exact: true })).toBeVisible();
+  await expect(region.getByRole("status")).toHaveText("Pemeriksaan tersimpan di Laporan.");
+  await expect(selected).toHaveValue("test-b");
+  await page.screenshot({ path: testInfo.outputPath("health-check.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1)).toBe(true);
-  expect(errors).toEqual([]);
-  await page.screenshot({ path: testInfo.outputPath("universe.png"), fullPage: true });
+
+  await selected.selectOption("test-a");
+  await expect(region.getByRole("status")).toHaveCount(0);
   await page.getByRole("combobox", { name: "Pilih bahasa" }).selectOption("en");
-  await expect(page.getByText("Activity simulation", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Kitchen", exact: true })).toBeVisible();
-  await expect(page.getByTestId("restaurant-scene")).toHaveAttribute("data-state", "ready");
-  await menu(page, "Dashboard");
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Select outlet" }).selectOption("test-b");
+  const scoped = page.getByRole("region", { name: "Outlet health" });
+  await expect(scoped.getByText("Outlet Uji B", { exact: true })).toBeVisible();
+  await expect(scoped.getByRole("combobox")).toHaveCount(0);
+  const next = page.waitForRequest(request => request.url().endsWith("/inspections") && request.method() === "POST");
+  await scoped.getByRole("button", { name: "Inspect outlet" }).click();
+  expect((await next).postDataJSON()).toEqual({ outletId: "test-b" });
+  await expect(scoped.getByRole("status")).toHaveText("Inspection saved in Reports.");
+});
+
+test("health check keeps the selected outlet after a failed save and allows retry", async ({ page }) => {
+  await menu(page, "Pemeriksaan Kesehatan");
+  const region = page.getByRole("region", { name: "Kesehatan outlet" });
+  const selected = region.getByRole("combobox", { name: "Restoran terpilih" });
+  await selected.selectOption("test-b");
+  await page.route("**/api/workspace/inspections", route => route.fulfill({
+    status: 503, json: { error: { message: "Coba lagi." } }
+  }), { times: 1 });
+  const check = region.getByRole("button", { name: "Periksa outlet" });
+  await check.click();
+  await expect(region.getByRole("alert")).toHaveText("Coba lagi.");
+  await expect(selected).toHaveValue("test-b");
+  await check.click();
+  await expect(region.getByRole("status")).toHaveText("Pemeriksaan tersimpan di Laporan.");
+  await expect(region.getByRole("alert")).toHaveCount(0);
+});
+
+test("health check cannot submit without an outlet", async ({ page }) => {
+  await page.goto("/test-ui/?empty");
+  await menu(page, "Pemeriksaan Kesehatan");
+  await expect(page.getByRole("heading", { name: "Belum ada outlet" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Periksa outlet", exact: true })).toHaveCount(0);
 });

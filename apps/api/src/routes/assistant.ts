@@ -18,7 +18,7 @@ export async function assistantRoutes(app: FastifyInstance) {
       if (existing.organizationId !== context.organizationId || existing.userId !== context.userId || existing.prompt !== body.prompt || existing.outletId !== (body.outletId ?? null)) return reply.code(409).send({ error: { message: "ID permintaan sudah digunakan." } });
       return { data: existing };
     }
-    if (process.env.LLM_PROVIDER !== "remote" || !process.env.ASSISTANT_API_KEY || !process.env.ASSISTANT_MODEL || !process.env.ASSISTANT_API_URL) return reply.code(503).send({ error: { code: "AI_NOT_CONFIGURED", message: body.language === "id" ? "Asisten AI belum diaktifkan. Pemeriksaan berbasis data tetap tersedia di Laporan dan AI Universe." : "AI assistant is not configured. Data-driven inspections remain available in Reports and AI Universe." } });
+    if (process.env.LLM_PROVIDER !== "remote" || !process.env.ASSISTANT_API_KEY || !process.env.ASSISTANT_MODEL || !process.env.ASSISTANT_API_URL) return reply.code(503).send({ error: { code: "AI_NOT_CONFIGURED", message: body.language === "id" ? "Asisten AI belum diaktifkan. Pemeriksaan berbasis data tersedia di menu Pemeriksaan Kesehatan dan Laporan." : "AI assistant is not configured. Data-driven inspections are available in Health Check and Reports." } });
     let providerUrl: URL;
     try {
       providerUrl = new URL(process.env.ASSISTANT_API_URL);

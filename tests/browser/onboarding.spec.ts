@@ -62,6 +62,7 @@ test("onboarding submits canonical values and keeps entries after a save failure
 
 test("POS onboarding saves no manual outlet, creates a named API key, and can enter dashboard before sync", async ({ page }, testInfo) => {
   const submissions: Record<string, string>[] = [];
+  const issuedKey = crypto.randomUUID();
   let created = false;
   await page.route("**/api/onboarding", async route => {
     submissions.push(route.request().postDataJSON());
@@ -71,7 +72,7 @@ test("POS onboarding saves no manual outlet, creates a named API key, and can en
     if (route.request().method() === "POST") {
       expect(route.request().postDataJSON().name).toBe("POS Restoran Uji");
       created = true;
-      return route.fulfill({ status: 201, json: { data: { id: "key", secret: crypto.randomUUID(), dataSourceId: "source" } } });
+      return route.fulfill({ status: 201, json: { data: { id: "key", secret: issuedKey, dataSourceId: "source" } } });
     }
     return route.fulfill({ json: { data: created ? [{ id: "key", name: "POS Restoran Uji", keyPrefix: "test", scopes: [], revokedAt: null, dataSourceId: "source" }] : [] } });
   });
@@ -90,7 +91,7 @@ test("POS onboarding saves no manual outlet, creates a named API key, and can en
   expect(submissions[0]).toMatchObject({ mode: "integration", companyName: "Bisnis ERP" });
   await page.getByLabel("Nama API key").fill("POS Restoran Uji");
   await page.getByRole("button", { name: "Buat API key" }).click();
-  await expect(page.getByText("test-only-secret", { exact: true })).toBeVisible();
+  await expect(page.getByText(issuedKey, { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Dokumentasi API" })).toHaveAttribute("href", "/docs/api");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath("onboarding-api-key.png"), fullPage: true });
